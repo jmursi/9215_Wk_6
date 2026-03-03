@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R Data Visualization for MRDC 9215 — Student Recruitment Analytics</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            overflow: hidden;
+        }
+        .slide {
+            display: none;
+            height: 100vh;
+            padding: 36px 64px 95px 64px;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .slide.active { display: flex; flex-direction: column; justify-content: flex-start; }
+        
+        h1 { font-size: 3.5em; margin-bottom: 30px; color: #ffd700; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        h2 { font-size: 1.9em; margin-bottom: 25px; color: #ffd700; }
+        h3 { font-size: 1.3em; margin-bottom: 20px; color: #87ceeb; }
+        
+        .subtitle { font-size: 1.4em; color: #e0e0e0; margin-top: -20px; margin-bottom: 40px; }
+        
+        pre {
+            background: rgba(0,0,0,0.55);
+            padding: 24px 28px;
+            border-radius: 10px;
+            font-size: 1.18em;
+            line-height: 1.85;
+            overflow-x: auto;
+            border-left: 6px solid #ffd700;
+            margin: 16px 0;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+        
+        code {
+            color: #7ec8e3;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 1em;
+        }
+        
+        .comment { color: #90ee90; font-style: italic; }
+        .string { color: #ffa07a; }
+        .function { color: #ffd700; font-weight: bold; }
+        
+        ul, ol { 
+            margin-left: 40px; 
+            font-size: 1.3em; 
+            line-height: 2;
+        }
+        
+        li { margin-bottom: 15px; }
+        
+        .highlight {
+            background: rgba(255, 215, 0, 0.2);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #ffd700;
+            margin: 20px 0;
+            font-size: 1.2em;
+        }
+        
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 30px;
+        }
+        
+        .box {
+            background: rgba(255,255,255,0.1);
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        
+        .slide-num {
+            position: absolute;
+            bottom: 66px;
+            right: 66px;
+            font-size: 0.92em;
+            color: rgba(255,255,255,0.5);
+            background: rgba(0,0,0,0.3);
+            padding: 3px 12px;
+            border-radius: 20px;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            padding: 10px 20px;
+            background: rgba(10,24,64,0.96);
+            backdrop-filter: blur(8px);
+            border-top: 1px solid rgba(255,215,0,0.2);
+            z-index: 1000;
+        }
+        #slideCounter {
+            color: #ffd700;
+            font-size: 1em;
+            min-width: 90px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        button {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background: rgba(255,215,0,0.8);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #1e3c72;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #ffd700;
+            transform: scale(1.05);
+        }
+        
+        .topic-badge {
+            display: inline-block;
+            background: rgba(135, 206, 235, 0.3);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin: 5px;
+            border: 1px solid #87ceeb;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.95em;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        th {
+            background: rgba(255,215,0,0.3);
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        .demo-note {
+            background: rgba(255, 165, 0, 0.2);
+            border-left: 4px solid orange;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-style: italic;
+        }
+
+        /* ── Question / Decision / Interpretation boxes ── */
+        .question-box {
+            background: rgba(135,206,235,0.14);
+            border: 2px solid #87ceeb;
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin: 12px 0;
+        }
+        .question-box .q-label {
+            color: #87ceeb;
+            font-weight: 700;
+            font-size: 0.82em;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 5px;
+        }
+        .question-box p { font-size: 1.05em; margin: 0; }
+        .interp {
+            background: rgba(144,238,144,0.12);
+            border-left: 5px solid #90ee90;
+            border-radius: 0 8px 8px 0;
+            padding: 12px 18px;
+            margin: 12px 0;
+            font-size: 1.08em;
+            color: #d4f7d4;
+        }
+        .interp strong { color: #90ee90; font-style: normal; }
+        .decision {
+            background: rgba(255,165,0,0.14);
+            border-left: 5px solid orange;
+            border-radius: 0 8px 8px 0;
+            padding: 12px 18px;
+            margin: 12px 0;
+            font-size: 1.08em;
+        }
+        .decision strong { color: #ffd700; }
+        .adv-badge {
+            display: inline-block;
+            background: rgba(255,100,100,0.22);
+            border: 1px solid #ff8080;
+            color: #ffb0b0;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin: 0 6px 8px 0;
+        }
+        /* ── Scrollbar ── */
+        .slide::-webkit-scrollbar { width: 5px; }
+        .slide::-webkit-scrollbar-track { background: rgba(255,255,255,0.08); }
+        .slide::-webkit-scrollbar-thumb { background: rgba(255,215,0,0.4); border-radius: 3px; }
+        .title-slide { justify-content: center !important; }
+    </style>
+</head>
+<body>
+
+<!-- Slide 1: Title -->
+<div class="slide active title-slide">
+    <h1>📊 R Data Visualization</h1>
+    <div class="subtitle">MRDC 9215: Visual Analytics & Data Visualization</div>
+    <h3>Using Student Recruitment Dataset</h3>
+    <p style="font-size: 1.3em; margin-top: 40px;">45-Minute Hands-On Demo Session</p>
+    <p style="font-size: 1.1em; margin-top: 20px; color: #e0e0e0;">Riara University | Master of Data Science</p>
+    <div class="slide-num">1 / 67</div>
+</div>
+<div class="slide">
+    <h2>🎯 Today's Learning Journey</h2>
+    <div class="two-col">
+        <div class="box">
+            <h3>Part 1: Foundations</h3>
+            <ul>
+                <li>Data types & structure</li>
+                <li>ggplot2 grammar</li>
+                <li>Basic charts</li>
+            </ul>
+        </div>
+        <div class="box">
+            <h3>Part 2: Advanced</h3>
+            <ul>
+                <li>Distribution plots</li>
+                <li>Heatmaps & networks</li>
+                <li>Dashboard layouts</li>
+            </ul>
+        </div>
+    </div>
+    <div class="highlight" style="margin-top:14px;"><strong>🎓 Approach:</strong> Every demo answers a real analytical question. Ask: <em>would this chart help a decision-maker act?</em></div>
+    <div class="slide-num">2 / 67</div>
+</div>
+<div class="slide">
+    <h2>📋 Our Dataset: Student Recruitment</h2>
+    <p style="font-size: 1.2em; margin-bottom: 20px;">Riara University's admission pipeline data</p>
+    <table>
+        <tr>
+            <th>Variable</th>
+            <th>Type</th>
+            <th>Example</th>
+            <th>Use Case</th>
+        </tr>
+        <tr><td>student_id</td><td>Nominal</td><td>1, 2, 3...</td><td>Unique identifier</td></tr>
+        <tr><td>age</td><td>Ratio</td><td>31, 35...</td><td>Demographics</td></tr>
+        <tr><td>exam_score</td><td>Ratio</td><td>58.9, 70.8</td><td>Performance</td></tr>
+        <tr><td>county</td><td>Nominal</td><td>Kiambu, Nairobi</td><td>Geographic analysis</td></tr>
+        <tr><td>program</td><td>Nominal</td><td>AI, Business</td><td>Segmentation</td></tr>
+        <tr><td>enrolled</td><td>Ordinal</td><td>Yes/No/Deferred</td><td>Outcome tracking</td></tr>
+        <tr><td>distance_km</td><td>Ratio</td><td>115, 384.8</td><td>Accessibility</td></tr>
+    </table>
+    <div class="slide-num">3 / 67</div>
+</div>
+<div class="slide">
+    <h2>🔧 Loading Data — Why It Matters</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>read_csv()</code> imports your spreadsheet into R as a <em>tibble</em> — a modern data frame. <code>glimpse()</code> gives you a column-by-column type summary. <code>summary()</code> reveals the range, median and NA count for every variable. Together, these three lines are your first quality check.</div>
+    <div class="highlight"><strong>📌 Why start here, not with charts?</strong> A single mislabelled column (e.g., <code>income</code> stored as text instead of numeric) will silently produce the wrong chart. A hidden NA in <code>exam_score</code> can drop 30 students from your analysis without any warning. Skipping data validation is how analysts produce confidently wrong insights.</div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Admissions:</strong> Verify every student record has a valid county, program and score before any reporting</li><li><strong>HR analytics:</strong> Catch duplicate employee IDs before headcount charts show inflated numbers</li><li><strong>Financial reporting:</strong> Detect outlier transactions that could skew average revenue figures</li><li><strong>Public health:</strong> Flag missing age or diagnosis fields before prevalence rates are calculated</li></ul></div>
+    <div class="box"><strong>🔑 Golden Rule:</strong> The time you spend validating data before visualization saves 10x the time you'd spend explaining wrong insights to stakeholders.</div>
+
+    <div class="slide-num">4 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Data Types — Why ggplot2 Cares</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>mutate()</code> with <code>factor()</code> converts text columns into <em>ordered categorical variables</em>. When <code>enrolled</code> has levels <code>c("No","Deferred","Yes")</code>, ggplot2 respects that order everywhere — axis labels, legend, and fill colors all align correctly. Without this, bars could appear in random alphabetical order.</div>
+    <div class="highlight"><strong>📌 The 4 measurement scales and why they matter for visualization:</strong><ul><li><strong>Nominal</strong> (e.g., county, program): Use color/shape — no meaningful order, never a continuous axis</li><li><strong>Ordinal</strong> (e.g., enrolled: No → Deferred → Yes): Factors with explicit levels; bars and legends respect the order</li><li><strong>Interval</strong> (e.g., year): Numeric differences are meaningful but zero is arbitrary — avoid ratios</li><li><strong>Ratio</strong> (e.g., exam_score, income): Full arithmetic applies — averages, log scales, and ratios all valid</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Survey analysis:</strong> Likert scale responses (Strongly Disagree → Strongly Agree) must be ordered factors for correct bar ordering</li><li><strong>Clinical trials:</strong> Disease stage (I, II, III, IV) must be ordinal — treating as numeric implies equal gaps between stages, which is medically wrong</li><li><strong>Retail:</strong> Product category (Electronics, Clothing, Food) is nominal — never place on a numeric axis</li></ul></div>
+    <div class="box"><strong>🔑 Rule of thumb:</strong> Wrong type = wrong chart. Always run <code>str()</code> before your first <code>ggplot()</code>.</div>
+
+    <div class="slide-num">5 / 67</div>
+</div>
+<div class="slide">
+    <h2>🎨 Grammar of Graphics — The Engine Behind ggplot2</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> Each <code>+</code> in ggplot2 adds a <em>layer</em>. <code>ggplot(data, aes(...))</code> declares the canvas and the variable-to-visual mappings. <code>geom_point()</code> renders actual marks. <code>labs()</code> adds context. <code>theme_minimal()</code> applies clean styling. Layers stack in order — later geoms paint over earlier ones.</div>
+    <div class="highlight"><strong>📌 Why the layered approach is powerful:</strong> You can combine geometries freely. <code>geom_point() + geom_smooth()</code> gives you a scatter plot with a regression line. <code>geom_col() + geom_text()</code> gives labeled bars. <code>geom_violin() + geom_boxplot()</code> gives distribution shape with summary statistics — all in ~5 lines.</div>
+    <div class="decision"><strong>🎯 The 7 aesthetic channels and when to use each:</strong><ul><li><strong>x / y position:</strong> Most accurate perception channel — always encode your most important variables here</li><li><strong>color (hue):</strong> Best for nominal categories (5 or fewer groups)</li><li><strong>size:</strong> Good for a third continuous variable (bubble charts)</li><li><strong>shape:</strong> Use as a backup to color for accessibility (also encodes group membership)</li><li><strong>alpha (transparency):</strong> Handle overplotting — overlapping points become visible</li><li><strong>fill vs color:</strong> fill is interior of shapes (bars, boxes); color is borders and points</li><li><strong>linetype:</strong> Distinguish lines without color — useful for print documents</li></ul></div>
+
+    <div class="slide-num">6 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Bar Chart — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>geom_bar()</code> counts rows automatically — you don't need to pre-aggregate. It encodes count as bar <em>height</em>, which is the most perceptually accurate channel humans possess. The baseline is always at zero, making length comparisons honest and fast.</div>
+    <div class="highlight"><strong>📌 Reading a bar chart analytically:</strong> The tallest bar identifies the dominant category. Compare adjacent bars for magnitude gaps. If the second bar is less than half the first, consider whether that's a strategic concern (low demand) or an opportunity (untapped market).</div>
+    <div class="decision"><strong>🎯 Where bar charts drive real decisions:</strong><ul><li><strong>Admissions:</strong> Application volume by program → where to direct marketing spend</li><li><strong>Retail:</strong> Sales by product category → which categories need restocking or promotion</li><li><strong>Healthcare:</strong> Patient diagnoses by department → where to allocate nursing staff</li><li><strong>Government:</strong> Budget allocation by ministry → accountability and audit reporting</li><li><strong>HR:</strong> Headcount by department → identify overstaffed vs understaffed areas</li></ul></div>
+    <div class="box"><strong>⚠️ When NOT to use a bar chart:</strong> More than 15 categories → use a dot plot or treemap. Showing trends over time → use a line chart. Showing proportions of a whole → use a stacked bar or waffle chart. Continuous distribution → use a histogram.</div>
+
+    <div class="slide-num">7 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 2: Horizontal Bar (Sorted)</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Count and sort by frequency</span>
+program_counts <- students %>%
+  <span class="function">count</span>(program) %>%
+  <span class="function">arrange</span>(<span class="function">desc</span>(n))
+
+<span class="function">ggplot</span>(program_counts, <span class="function">aes</span>(x = <span class="function">reorder</span>(program, n), y = n)) +
+  <span class="function">geom_col</span>(fill = <span class="string">"darkgreen"</span>) +
+  <span class="function">coord_flip</span>() +  <span class="comment"># Make it horizontal</span>
+  <span class="function">labs</span>(
+    title = <span class="string">"Programs Ranked by Applications"</span>,
+    x = <span class="string">NULL</span>,
+    y = <span class="string">"Number of Students"</span>
+  ) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">8 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Scatter Plot — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> Each row in the data becomes one dot. <code>alpha = 0.6</code> makes overlapping points translucent, revealing density. <code>geom_smooth(method="lm", se=TRUE)</code> fits an Ordinary Least Squares regression line and shades a 95% confidence interval band around it.</div>
+    <div class="highlight"><strong>📌 How to read a scatter plot analytically:</strong><ul><li><strong>Direction:</strong> Positive slope = as x rises, y rises. Negative = inverse relationship.</li><li><strong>Strength:</strong> Tight clustering around the line = strong relationship. Wide scatter = weak.</li><li><strong>Confidence band:</strong> Narrow band = model is confident. Wide band = high uncertainty in the prediction.</li><li><strong>Outliers:</strong> Points far from the line are interesting — they either have missing predictors or unusual circumstances worth investigating.</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Admissions:</strong> HS grade vs entrance exam → validate HS grade as a useful screening criterion</li><li><strong>Economics:</strong> GDP vs life expectancy across countries → classic Gapminder analysis</li><li><strong>Medicine:</strong> Drug dosage vs patient response → dose-response curves</li><li><strong>Engineering:</strong> Component age vs failure rate → predict when maintenance is needed</li><li><strong>Marketing:</strong> Ad spend vs sales → measure return on advertising investment</li></ul></div>
+    <div class="box"><strong>⚠️ Important:</strong> A regression line shows correlation — not causation. A steep positive slope means HS grade is a useful predictor, not that high school performance causes better university results. Always ask: <em>what confounds could explain this relationship?</em></div>
+
+    <div class="slide-num">9 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 4: Line Chart</h2>
+    
+    <p style="font-size: 1.2em; margin-bottom: 20px;"><strong>Question:</strong> How do web visits change by student age?</p>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Aggregate by age</span>
+age_web <- students %>%
+  <span class="function">group_by</span>(age) %>%
+  <span class="function">summarise</span>(avg_visits = <span class="function">mean</span>(web_visits, na.rm = TRUE))
+
+<span class="function">ggplot</span>(age_web, <span class="function">aes</span>(x = age, y = avg_visits)) +
+  <span class="function">geom_line</span>(color = <span class="string">"darkblue"</span>, size = 1.2) +
+  <span class="function">geom_point</span>(color = <span class="string">"red"</span>, size = 2) +
+  <span class="function">labs</span>(
+    title = <span class="string">"Average Web Visits by Student Age"</span>,
+    x = <span class="string">"Age"</span>, y = <span class="string">"Average Web Visits"</span>
+  ) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">10 / 67</div>
+</div>
+<div class="slide">
+    <h2>🚫 Why Pie Charts Fail — The Science</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>coord_polar("y")</code> converts a regular bar chart into a pie chart by mapping the y-axis to the angle. This is exactly the problem — angle is a <em>low-accuracy</em> perceptual channel. Cleveland &amp; McGill's 1984 study established that humans judge <strong>position along a common scale</strong> most accurately, and <strong>area/angle</strong> least accurately.</div>
+    <div class="highlight"><strong>📌 The perceptual accuracy hierarchy (most → least accurate):</strong><ol><li>Position on a common scale (bar chart, dot plot)</li><li>Position on non-aligned scales (scatter plot)</li><li>Length (bar chart)</li><li>Angle / slope (pie chart) ← most errors happen here</li><li>Area (bubble size, treemap)</li><li>Color saturation (heatmap)</li></ol></div>
+    <div class="decision"><strong>🎯 When pie charts ARE acceptable:</strong><ul><li>Exactly 2–3 slices where one is clearly dominant (e.g., 80% vs 20%)</li><li>The exact percentages are labeled on each slice</li><li>The audience is non-technical and the message is "roughly three-quarters"</li><li>You never need a pie chart for more than 5 categories</li></ul></div>
+    <div class="box"><strong>🔑 Replacement rule:</strong> Any time you reach for a pie chart, ask: <em>"Would a sorted horizontal bar chart answer the same question more accurately?"</em> — the answer is almost always yes.</div>
+
+    <div class="slide-num">11 / 67</div>
+</div>
+<div class="slide">
+    <h2>✅ Demo 6: Better than Pie - Sorted Bar</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Show top 10 counties only, sorted</span>
+top_counties <- students %>%
+  <span class="function">count</span>(county) %>%
+  <span class="function">arrange</span>(<span class="function">desc</span>(n)) %>%
+  <span class="function">slice_head</span>(n = 10)
+
+<span class="function">ggplot</span>(top_counties, <span class="function">aes</span>(x = <span class="function">reorder</span>(county, n), y = n)) +
+  <span class="function">geom_col</span>(fill = <span class="string">"navy"</span>) +
+  <span class="function">coord_flip</span>() +
+  <span class="function">labs</span>(
+    title = <span class="string">"Top 10 Counties by Applications"</span>,
+    x = <span class="string">NULL</span>, y = <span class="string">"Number of Students"</span>
+  ) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">12 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 7: Bubble Chart (Gapminder Style)</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Encode 4 variables: x, y, size, color</span>
+<span class="function">ggplot</span>(students, 
+       <span class="function">aes</span>(x = hs_grade, y = exam_score, 
+           size = web_visits, color = program)) +
+  <span class="function">geom_point</span>(alpha = 0.6) +
+  <span class="function">scale_size_continuous</span>(range = <span class="function">c</span>(2, 10)) +
+  <span class="function">labs</span>(
+    title = <span class="string">"Multi-Dimensional Student Profile"</span>,
+    x = <span class="string">"High School Grade"</span>, y = <span class="string">"Exam Score"</span>,
+    size = <span class="string">"Web Visits"</span>, color = <span class="string">"Program"</span>
+  ) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">13 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Box Plot — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>geom_boxplot()</code> automatically computes the 5-number summary for each group: minimum whisker, Q1 (25th percentile), <strong>median</strong> (thick line), Q3 (75th percentile), and maximum whisker. Points beyond 1.5×IQR are plotted as individual <em>outlier</em> dots. <code>outlier.color="red"</code> makes them immediately visible.</div>
+    <div class="highlight"><strong>📌 How to read a box plot:</strong><ul><li><strong>Box height (IQR):</strong> Tall box = high variability in the middle 50% of scores. Short box = consistent performance.</li><li><strong>Median line position:</strong> If the median is near the top of the box, the distribution is left-skewed (most students score high). Near the bottom = right-skewed.</li><li><strong>Whisker length:</strong> Long whiskers = extreme values that are still within normal range.</li><li><strong>Red dots:</strong> Statistical outliers — students performing unusually well or poorly. Investigate them individually.</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Education:</strong> Compare exam score distributions across programs → set fair, program-specific entry thresholds</li><li><strong>Finance:</strong> Compare salary distributions across job grades → detect pay equity issues</li><li><strong>Manufacturing:</strong> Product weight distribution across production lines → identify lines producing inconsistent output</li><li><strong>Clinical trials:</strong> Patient recovery time by treatment group → which treatment has the most consistent outcomes</li><li><strong>Sports:</strong> Player performance distribution by position → identify positional inconsistency</li></ul></div>
+    <div class="box"><strong>⚠️ Critical limitation:</strong> A box plot hides the <em>shape</em> of the distribution. A perfectly symmetric bimodal distribution (two separate student populations) looks identical to a uniform distribution. <strong>Always follow up with a violin plot</strong> when the box plot raises questions about the shape.</div>
+
+    <div class="slide-num">14 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Violin Plot — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>geom_violin()</code> fits a <em>kernel density estimate</em> — a smoothed histogram — mirrored on both sides to create the violin shape. Width at any point = how many students scored near that value. <code>geom_boxplot(width=0.12)</code> is nested inside, giving you the precise 5-number summary anchored within the density shape.</div>
+    <div class="highlight"><strong>📌 Shape vocabulary — what each violin tells you:</strong><ul><li><strong>Single wide bulge in the middle:</strong> Unimodal, roughly normal — most students cluster around one typical score</li><li><strong>Two distinct bulges (bimodal):</strong> Two separate sub-populations — perhaps full-time vs part-time students, or two different feeder schools</li><li><strong>Narrow at top, wide at bottom:</strong> Right-skewed — most students score low; a few outliers score very high</li><li><strong>Uniform/rectangular shape:</strong> Flat distribution — scores spread evenly with no typical value</li><li><strong>Asymmetric shape:</strong> The distribution is not symmetric — median and mean will differ significantly</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Education:</strong> A bimodal violin in Business program reveals two student cohorts who need different teaching approaches</li><li><strong>HR:</strong> Salary distribution by grade — bimodal salary violin may indicate underpaid employees in a nominally equal grade</li><li><strong>Healthcare:</strong> Hospital stay duration by diagnosis — right-skewed violin signals a small number of complicated cases driving average length up</li><li><strong>Marketing:</strong> Customer purchase value distribution — bimodal suggests two distinct customer segments to target differently</li></ul></div>
+    <div class="box"><strong>🔑 Pro tip:</strong> When a violin is bimodal, don't just report the average — it means almost nothing when the population has two clusters. Report both peaks and investigate what explains the split.</div>
+
+    <div class="slide-num">15 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Histogram — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>geom_histogram(binwidth=2)</code> groups ages into 2-year buckets and counts how many students fall in each. <code>geom_vline(xintercept=median(age))</code> draws a vertical reference line at the median — transforming a descriptive chart into an analytical one that shows <em>where the population splits in half.</em></div>
+    <div class="highlight"><strong>📌 How to read a histogram:</strong><ul><li><strong>Symmetric bell shape:</strong> Normal distribution — mean ≈ median. Average is a reliable summary.</li><li><strong>Right skew (long right tail):</strong> A few very old applicants pulling the average up. Use median, not mean.</li><li><strong>Left skew (long left tail):</strong> A few very young applicants. Median more representative.</li><li><strong>Bimodal (two peaks):</strong> Two distinct age groups — e.g., early-career graduates (25–28) and mid-career professionals (38–42). One curriculum cannot serve both equally.</li><li><strong>Uniform (flat):</strong> Applicants evenly spread across all ages — no dominant demographic to target.</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Education scheduling:</strong> If 70% of students are 35+, evening and weekend classes are essential — not optional</li><li><strong>Insurance pricing:</strong> Age distribution of policyholders → risk modeling and premium segmentation</li><li><strong>Public health:</strong> Age distribution of a disease → which demographic needs the most resources and intervention</li><li><strong>Retail:</strong> Customer age distribution → which product lines and marketing channels to prioritize</li><li><strong>Population census:</strong> Age pyramid analysis → long-term infrastructure and workforce planning</li></ul></div>
+    <div class="box"><strong>⚠️ Binwidth matters:</strong> Too narrow (binwidth=0.5) = noisy, spiky chart. Too wide (binwidth=10) = important peaks hidden. Try 2–3 different binwidths before choosing — the story can change dramatically.</div>
+
+    <div class="slide-num">16 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Small Multiples — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>facet_wrap(~program)</code> splits the data by program and creates one panel per group, all with the <em>same axes</em>. This shared scale is what makes comparison valid — if you zoom axes per panel, you lose the ability to compare magnitude across programs. The regression line in each panel is fitted independently to that program's data only.</div>
+    <div class="highlight"><strong>📌 How to read small multiples:</strong><ul><li><strong>Same slope across all panels:</strong> The relationship is consistent — one model works for all programs</li><li><strong>Flat slope in one panel only:</strong> HS grade doesn't predict exam performance in that program — perhaps it uses a different admission route</li><li><strong>Different intercepts:</strong> One program starts higher overall — it may attract better-prepared applicants, or use a different exam</li><li><strong>Outliers clustered in one panel:</strong> That program has atypical students — worth investigating further</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Medical research:</strong> Treatment effect by hospital site — does the drug work the same everywhere, or only in well-resourced hospitals?</li><li><strong>Retail:</strong> Sales trend by store region — which regions are underperforming relative to the national trend?</li><li><strong>Policy analysis:</strong> Income vs education by country — does the relationship hold universally?</li><li><strong>Product analytics:</strong> Feature adoption by user segment — are power users and casual users behaving differently?</li></ul></div>
+    <div class="box"><strong>🔑 Juxtaposition vs Superimposition:</strong> Faceting (side by side) is better when you have 3+ groups. Overlaying all groups on one chart creates visual noise. Use faceting when you want readers to study each group individually <em>then</em> compare; use overlays when you want to highlight intersections.</div>
+
+    <div class="slide-num">17 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Heatmap — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>count(channel, program)</code> creates a frequency table. <code>mutate(pct = n/sum(n)*100)</code> normalizes within each channel so all channels sum to 100% — making them comparable regardless of total volume. <code>geom_tile()</code> renders each cell as a colored rectangle. <code>scale_fill_gradient()</code> maps values to a color ramp from light (low) to dark (high).</div>
+    <div class="highlight"><strong>📌 How to read a heatmap:</strong><ul><li><strong>Dark cells:</strong> High concentration — this channel is strongly aligned with this program</li><li><strong>Light/white cells:</strong> Very few applicants flowing through this channel-program combination — an underperforming route</li><li><strong>Entire dark row:</strong> This channel sends applicants broadly across all programs — a general awareness driver</li><li><strong>One dark cell in a mostly light row:</strong> This channel is highly targeted — use it specifically for that program, not broadly</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Marketing attribution:</strong> Which channels drive which product sales → reallocate digital spend to highest-converting channels per product</li><li><strong>Customer support:</strong> Issue type by customer segment → which segment faces which problems most often</li><li><strong>Genomics:</strong> Gene expression levels across experimental conditions → identify patterns invisible in raw numbers</li><li><strong>Supply chain:</strong> Supplier by product category → concentration risk (over-reliance on one supplier for one product)</li><li><strong>HR:</strong> Training completion by department and topic → identify skill gaps and compliance risks</li></ul></div>
+    <div class="box"><strong>⚠️ Color scale trap:</strong> Always use a perceptually uniform color scale (viridis or sequential Blues) not a rainbow scale. Rainbow scales have artificial "bright" regions (yellow/green) that look important but represent mid-values — creating false patterns.</div>
+
+    <div class="slide-num">18 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 12: Heatmap (Part 2 — Plot)</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="function">ggplot</span>(channel_program, 
+       <span class="function">aes</span>(x = program, y = channel, fill = pct)) +
+  <span class="function">geom_tile</span>(color = <span class="string">"white"</span>, size = 0.5) +
+  <span class="function">scale_fill_gradient</span>(low = <span class="string">"lightyellow"</span>, high = <span class="string">"darkred"</span>,
+                        name = <span class="string">"% of Channel"</span>) +
+  <span class="function">geom_text</span>(<span class="function">aes</span>(label = <span class="function">sprintf</span>(<span class="string">"%.1f%%"</span>, pct)), 
+            color = <span class="string">"black"</span>, size = 3) +
+  <span class="function">labs</span>(title = <span class="string">"Channel Effectiveness by Program"</span>) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">19 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 13: Grouped Bar Chart</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Enrollment status by program</span>
+enroll_program <- students %>%
+  <span class="function">count</span>(program, enrolled) %>%
+  <span class="function">group_by</span>(program) %>%
+  <span class="function">mutate</span>(pct = n / <span class="function">sum</span>(n) * 100)
+
+<span class="function">ggplot</span>(enroll_program, <span class="function">aes</span>(x = program, y = pct, fill = enrolled)) +
+  <span class="function">geom_col</span>(position = <span class="string">"dodge"</span>) +
+  <span class="function">labs</span>(
+    title = <span class="string">"Enrollment Outcome by Program"</span>,
+    y = <span class="string">"Percentage"</span>, fill = <span class="string">"Status"</span>
+  ) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">20 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Stacked Bar (100%) — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>position="fill"</code> forces all bars to extend to 100%, stripping out differences in total count. <code>scale_y_continuous(labels=percent_format())</code> shows proper % labels. The semantic color coding — red=No, orange=Deferred, green=Yes — uses color to communicate outcome quality, not just identity.</div>
+    <div class="highlight"><strong>📌 Grouped bar vs 100% stacked — choose wisely:</strong><ul><li><strong>Grouped (dodged) bar:</strong> Answers "How many?" — use when absolute volumes matter</li><li><strong>100% stacked bar:</strong> Answers "What proportion?" — use when program sizes differ and you want fair comparison</li><li><strong>Example:</strong> AI has 50 applications and 45% enrollment. Business has 200 applications and 35% enrollment. The 100% stacked chart shows AI is a better converter — invisible in the grouped chart where Business green bar is physically taller.</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Admissions:</strong> Enrollment conversion rate per program → efficiency comparison, not just volume</li><li><strong>Sales:</strong> Won/Lost/Pending deals by sales rep → who converts best, regardless of lead volume</li><li><strong>Healthcare:</strong> Patient outcome (recovered/ongoing/deceased) by hospital → quality comparison</li><li><strong>Politics:</strong> Vote share by party across constituencies → comparative electoral performance</li><li><strong>Customer retention:</strong> Churn/retained/upgraded by subscription tier → which tier retains best</li></ul></div>
+    <div class="box"><strong>⚠️ Limitation:</strong> 100% stacked bars hide absolute volume differences entirely. A program with 5 students and 100% enrollment looks identical in shape to one with 500 students and 100% enrollment. Always pair with a bar chart showing raw counts when both matter.</div>
+
+    <div class="slide-num">21 / 67</div>
+</div>
+<div class="slide">
+    <h2>🎨 Data-Ink Ratio — Why It Changes Everything</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>theme_minimal()</code> removes the grey background and most gridlines. The additional <code>theme()</code> call lightens remaining gridlines to near-white (<code>grey92</code>) and removes minor gridlines entirely. Every removed element increases the signal-to-noise ratio of your data.</div>
+    <div class="highlight"><strong>📌 Tufte's Data-Ink Ratio formula:</strong> <em>Data-ink ratio = data ink ÷ total ink</em>. Strive toward 1.0 — every mark on the chart should encode information. Remove: background fills, heavy gridlines, unnecessary borders, 3D effects, gradient fills, clip art, shadows, and redundant labels.</div>
+    <div class="decision"><strong>🎯 The practical impact in professional settings:</strong><ul><li><strong>Executive presentations:</strong> A clean chart gets your point across in 3 seconds. A cluttered chart requires 30 seconds — and executives may stop looking after 10.</li><li><strong>Academic papers:</strong> Journals like Nature and Science require minimalist figures. Chartjunk fails peer review.</li><li><strong>Dashboards:</strong> Every removed decoration reduces cognitive load and speeds decision-making for daily users.</li><li><strong>Annual reports:</strong> Stakeholders scan, not read — a high data-ink ratio chart communicates the key metric before the reader even consciously processes it.</li></ul></div>
+    <div class="box"><strong>🔑 The editing test:</strong> After building your chart, print it in greyscale. Remove every element that doesn't encode data. If the chart still communicates the same insight — everything you removed was decoration. Do this once per project until it becomes instinct.</div>
+
+    <div class="slide-num">22 / 67</div>
+</div>
+<div class="slide">
+    <h2>🎨 Accessible Color Design — Full Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>scale_fill_viridis_d()</code> applies the viridis palette — designed to be perceptually uniform (equal steps in data = equal perceived color differences) and safe for all forms of color vision deficiency. The <code>_d</code> suffix means discrete categories.</div>
+    <div class="highlight"><strong>📌 The 3 types of color palettes and when to use each:</strong><ul><li><strong>Sequential (Blues, viridis):</strong> One variable going from low to high — heatmaps, choropleths, correlation matrices</li><li><strong>Diverging (RdBu, BrBG):</strong> A meaningful midpoint (zero, average, target) — above/below average performance, positive/negative growth</li><li><strong>Qualitative (Set2, Okabe-Ito):</strong> Nominal categories with no order — program names, county names, gender</li></ul></div>
+    <div class="decision"><strong>🎯 Why this matters professionally:</strong><ul><li>~8% of men and ~0.5% of women have color vision deficiency — in a room of 100 stakeholders, ~4–8 cannot distinguish your red from your green</li><li>Printed reports lose color → your chart must still work in greyscale</li><li>WHO and government accessibility standards increasingly require AA-compliant data visualizations in public documents</li><li>Academic journals increasingly require colorblind-safe figures for publication</li></ul></div>
+    <div class="box"><strong>🔑 The test:</strong> Upload your chart to <a href="https://www.color-blindness.com/coblis-color-blindness-simulator/" style="color:#87ceeb;">Coblis</a> or convert to greyscale. If two critical categories look identical, your chart excludes a significant portion of your audience.</div>
+
+    <div class="slide-num">23 / 67</div>
+</div>
+<div class="slide">
+    <h2>🚫 Misleading Visualizations — Ethics &amp; Detection</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>coord_cartesian(ylim=c(60,65))</code> zooms the axis without removing data — visually, bars appear dramatically different when the difference is only 5 points on a 0–100 scale. <code>expand_limits(y=0)</code> forces the honest view by ensuring the axis includes zero.</div>
+    <div class="highlight"><strong>📌 The 5 most common visualization manipulations to recognize:</strong><ul><li><strong>Truncated y-axis:</strong> Bar chart starting at 60 instead of 0 makes a 5% difference look like 500%</li><li><strong>Cherry-picked time range:</strong> Showing only the period that supports your argument, hiding the longer-term context</li><li><strong>Dual y-axes:</strong> Two scales on the same chart can be adjusted to make any two variables appear correlated</li><li><strong>Area/bubble size manipulation:</strong> Doubling the radius quadruples the area — misleading proportional representation</li><li><strong>Omitting the denominator:</strong> "50 new cases" means nothing without knowing the population. 50 per million vs 50 per thousand tells completely different stories.</li></ul></div>
+    <div class="decision"><strong>🎯 Why data analysts must recognize these:</strong><ul><li><strong>Audit:</strong> Financial charts with truncated axes have been used to misrepresent company performance to investors</li><li><strong>Public health:</strong> Manipulated vaccine safety charts have fuelled misinformation — recognizing them is a professional responsibility</li><li><strong>Policy:</strong> Government statistics are sometimes presented with misleading scale to support policy positions</li><li><strong>Internal reporting:</strong> Sales teams may present performance charts that flatter — an analyst must spot the distortion</li></ul></div>
+    <div class="box"><strong>🔑 Your professional responsibility:</strong> As a data analyst, you are the last line of defence against misleading visualizations reaching decision-makers. When reviewing charts from others, always check: Does the axis start at zero? Is the time range representative? Are the units consistent?</div>
+
+    <div class="slide-num">24 / 67</div>
+</div>
+<div class="slide">
+    <h2>🚫 Misleading Viz 2: 3D & Distortion</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Why 3D Charts Always Mislead</div>
+    <div class="highlight"><strong>📌 The core problem:</strong> 3D perspective introduces <em>foreshortening</em> — bars at the back appear shorter than identically-valued bars at the front. The viewer's brain compensates for perspective; the data does not. The result is a systematic, uncorrectable perceptual error.</div>
+    <div class="interp"><strong>💡 The 3 guaranteed distortions in any 3D chart:</strong><ul><li><strong>Depth distortion:</strong> Back bars look shorter, front bars taller — this is baked into the geometry, not fixable</li><li><strong>Occlusion:</strong> Front elements hide back elements — in a 3D pie, the back slices are literally invisible</li><li><strong>Tilt distortion:</strong> A tilted pie makes front slices appear larger than equal-area slices at the back — a built-in misrepresentation</li></ul></div>
+    <div class="decision"><strong>🎯 Why this matters:</strong><ul><li>3D charts in financial reports have been cited by regulators as contributing to investor misunderstanding</li><li>Excel's default 3D options make misleading charts trivially easy — knowing to reject them is a professional standard</li><li>Academic journals universally reject 3D figures — reviewers return papers citing poor visualization methodology</li></ul></div>
+    <div class="box"><strong>🔑 Zero exceptions:</strong> There is no data story that requires a 3D chart. Every 3D chart can be replaced by a 2D equivalent that communicates the same information more accurately. <em>If someone sends a 3D chart, ask for the data table — never trust the visual.</em></div>
+
+    <div class="slide-num">25 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 15: Correlation Heatmap</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="function">library</span>(corrplot)
+
+<span class="comment"># Select numeric columns</span>
+numeric_vars <- students %>%
+  <span class="function">select</span>(age, hs_grade, exam_score, income, 
+         web_visits, email_clicks, distance_km, followups)
+
+<span class="comment"># Calculate correlation matrix</span>
+cor_matrix <- <span class="function">cor</span>(numeric_vars, use = <span class="string">"complete.obs"</span>)
+
+<span class="comment"># Visualize</span>
+<span class="function">corrplot</span>(cor_matrix, method = <span class="string">"color"</span>, 
+          type = <span class="string">"upper"</span>, tl.col = <span class="string">"black"</span>)</code></pre>
+    <div class="slide-num">26 / 67</div>
+</div>
+<div class="slide">
+    <h2>⚠️ Correlation ≠ Causation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 The Most Important Analytical Principle</div>
+    <div class="interp"><strong>💡 Three explanations always exist for any correlation:</strong><ul><li><strong>A causes B</strong> — HS grade improves exam performance</li><li><strong>B causes A</strong> — Good exam scores motivate students to report higher HS grades (reporting bias)</li><li><strong>C causes both</strong> — Socioeconomic status provides better schools AND better exam preparation, independently inflating both metrics</li></ul>A scatter plot cannot distinguish between these three possibilities.</div>
+    <div class="highlight"><strong>📌 Famous confound examples:</strong><ul><li>Ice cream sales and drowning rates are positively correlated. Confound: <em>summer heat</em></li><li>Hospitals with more doctors have higher death rates. Confound: <em>severity of cases</em> — sicker patients go to better hospitals</li><li>Students who attend more tutoring sessions score higher. Confound: <em>motivation</em> — motivated students seek both tutoring and do better independently</li></ul></div>
+    <div class="decision"><strong>🎯 Professional language standards:</strong><ul><li>❌ "Income <strong>causes</strong> better exam results"</li><li>✅ "Income is <strong>positively associated with</strong> exam scores (r = 0.42)"</li><li>✅ "Higher income <strong>predicts</strong> higher exam scores in this sample, controlling for program"</li><li>The gold standard for causation is a <strong>randomised controlled experiment</strong> — not an observational dataset</li></ul></div>
+    <div class="box"><strong>🔑 Your responsibility:</strong> When a chart you produce is used to justify a decision, a misleading causal title can have real consequences — wrong policy, wasted budget, or harmful interventions. Always qualify: <em>"associated with", "linked to", "predicts"</em> — never "causes" without experimental evidence.</div>
+
+    <div class="slide-num">27 / 67</div>
+</div>
+<div class="slide">
+    <h2>🗺️ Geographic / Choropleth Maps — Full Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>st_read()</code> loads a GeoJSON shapefile containing the polygon boundaries of Kenya's 47 counties. <code>left_join()</code> attaches your student count data to each polygon by county name. <code>geom_sf(aes(fill=n_students))</code> renders each polygon colored by student count. <code>theme_void()</code> removes axes — geographic charts need no axes.</div>
+    <div class="highlight"><strong>📌 How to read a choropleth map:</strong><ul><li><strong>Dark regions:</strong> High applicant concentration — your strongest catchment areas</li><li><strong>Grey/light regions (NA):</strong> Zero applications — completely untapped areas or data collection gaps</li><li><strong>Geographic clustering:</strong> Adjacent dark counties suggest a regional network effect — perhaps local schools, community organizations, or alumni influence</li><li><strong>Isolated dark county far from institution:</strong> Investigate — what's unique about that community? A partnership? An influencer?</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>University recruitment:</strong> Map application rates per county → plan outreach roadshows in untapped regions</li><li><strong>Public health:</strong> Disease incidence by region → allocate medical resources where burden is highest</li><li><strong>Retail expansion:</strong> Store density vs population density → identify underserved geographic markets</li><li><strong>Government:</strong> Service delivery rates by constituency → accountability and equity reporting</li><li><strong>NGO work:</strong> Beneficiary reach by district → measure program coverage gaps</li></ul></div>
+    <div class="box"><strong>⚠️ Critical limitation:</strong> Choropleths show raw counts or rates per geographic unit — but large counties <em>look</em> more important just because of their physical size. A small county near Nairobi may have 10x the population of a large northern county. Always normalize by population for per-capita analysis. Consider a cartogram (area proportional to population) for population-based data.</div>
+
+    <div class="slide-num">28 / 67</div>
+</div>
+<div class="slide">
+    <h2>🗺️ Demo 17: Point Map (Distance)</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Scatter plot as a simplified "map"</span>
+<span class="comment"># In reality, you'd plot actual lat/lon coordinates</span>
+
+<span class="function">ggplot</span>(students, <span class="function">aes</span>(x = distance_km, y = program, 
+                      color = enrolled, size = exam_score)) +
+  <span class="function">geom_point</span>(alpha = 0.6) +
+  <span class="function">scale_size_continuous</span>(range = <span class="function">c</span>(2, 8)) +
+  <span class="function">labs</span>(
+    title = <span class="string">"Student Distance & Enrollment by Program"</span>,
+    x = <span class="string">"Distance from Campus (km)"</span>
+  ) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">29 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Dashboard Design Principles</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Information Architecture for Decision-Makers</div>
+    <div class="interp"><strong>💡 The F-pattern principle:</strong> Eye-tracking research shows people scan screens in an F-shape — strong horizontal movement at the top, a second weaker scan below, then vertical scanning down the left edge. Place your most critical KPI <strong>top-left</strong>. Supporting context goes in the top row. Left column for navigation or key metrics.</div>
+    <div class="highlight"><strong>📌 The 3 dashboard types:</strong><ul><li><strong>Strategic (Executive):</strong> 3–5 KPIs, high-level trends, no raw data. Updated monthly. Audience: C-suite, trustees. Question: "Are we on track toward annual goals?"</li><li><strong>Operational (Management):</strong> 8–12 metrics, daily/weekly, drill-down capability. Audience: managers. Question: "What needs attention today?"</li><li><strong>Analytical (Analyst):</strong> Detailed data, filters, raw tables. Audience: analysts. Question: "Why is this happening?"</li></ul></div>
+    <div class="decision"><strong>🎯 Design checklist:</strong><ul><li>Does every chart answer a question a decision-maker actually asks?</li><li>Can a new user understand the dashboard in 10 seconds?</li><li>Are alert thresholds shown (red/amber/green) so users know what "good" looks like?</li><li>Is the data refresh date clearly shown? Stale dashboards cause wrong decisions.</li></ul></div>
+    <div class="box"><strong>🔑 Patchwork syntax:</strong> <code>p1 + p2</code> = side by side. <code>p1 / p2</code> = stacked. <code>(p1 + p2) / p3</code> = 2-column top + full-width bottom. Add <code>plot_annotation(title="Riara Dashboard 2024")</code> for a shared title across all panels.</div>
+
+    <div class="slide-num">30 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Demo 18: Multi-Panel Dashboard</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="function">library</span>(patchwork)  <span class="comment"># For combining plots</span>
+
+<span class="comment"># Create 4 plots</span>
+p1 <- <span class="function">ggplot</span>(students, <span class="function">aes</span>(x = program)) + 
+      <span class="function">geom_bar</span>(fill = <span class="string">"steelblue"</span>) + <span class="function">theme_minimal</span>()
+
+p2 <- <span class="function">ggplot</span>(students, <span class="function">aes</span>(x = exam_score)) + 
+      <span class="function">geom_histogram</span>(fill = <span class="string">"coral"</span>, bins = 20) + <span class="function">theme_minimal</span>()
+
+p3 <- <span class="function">ggplot</span>(students, <span class="function">aes</span>(x = program, y = exam_score)) + 
+      <span class="function">geom_boxplot</span>(fill = <span class="string">"lightgreen"</span>) + <span class="function">theme_minimal</span>()
+
+p4 <- <span class="function">ggplot</span>(students, <span class="function">aes</span>(x = hs_grade, y = exam_score)) + 
+      <span class="function">geom_point</span>(alpha = 0.5) + <span class="function">theme_minimal</span>()
+
+<span class="comment"># Combine into dashboard layout</span>
+(p1 | p2) / (p3 | p4)</code></pre>
+    <div class="slide-num">31 / 67</div>
+</div>
+<div class="slide">
+    <h2>🎨 Professional Themes — Styling for Context</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the theme options do:</strong> <code>theme_minimal()</code> maximizes data-ink ratio with a clean white background. <code>theme_classic()</code> uses the traditional academic look with axis lines but no gridlines. <code>theme_dark()</code> uses a dark background for presentations on screens. <code>theme_bw()</code> is optimized for black-and-white printing in journals.</div>
+    <div class="highlight"><strong>📌 Choose your theme by audience and medium:</strong><ul><li><strong>Screen presentations (projector/Zoom):</strong> theme_minimal() or a custom dark theme — high contrast, light background</li><li><strong>Printed reports:</strong> theme_bw() or theme_classic() — pure black and white, no grey backgrounds that grey out when printed</li><li><strong>Academic journals:</strong> theme_classic() with no gridlines — most journals specify this in their style guides</li><li><strong>Dashboards:</strong> theme_minimal() with custom brand colors applied via theme() overrides</li><li><strong>Social media:</strong> Custom theme with brand colors, larger font sizes (base_size=16+), and bold titles</li></ul></div>
+    <div class="decision"><strong>🎯 Creating a reusable organizational theme:</strong> Define your institution's colors, fonts, and logo once as a custom theme object — then apply <code>+ my_theme</code> to every chart for instant brand consistency across all reports. This is standard practice in data teams at companies like The Economist, FiveThirtyEight, and BBC.</div>
+    <div class="box"><strong>🔑 The BBC's approach:</strong> The BBC data journalism team built and open-sourced <code>bbplot</code> — a ggplot2 theme ensuring every BBC chart looks identical. Your institution should do the same: one theme, all charts, zero inconsistency.</div>
+
+    <div class="slide-num">32 / 67</div>
+</div>
+<div class="slide">
+    <h2>💾 Saving Charts — Production Standards</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What ggsave() does:</strong> <code>ggsave()</code> renders the last ggplot2 object (or one you specify with <code>plot=</code>) into a file. The format is inferred from the file extension. Width and height are in inches by default. <code>dpi</code> (dots per inch) controls resolution — 72dpi looks pixelated in print; 300dpi is publication standard.</div>
+    <div class="highlight"><strong>📌 Format guide by use case:</strong><ul><li><strong>.png (300 dpi):</strong> PowerPoint slides, Word documents, emails — universal compatibility, raster format</li><li><strong>.pdf:</strong> Infinitely scalable vector format — ideal for academic papers, legal documents, and any format where the chart will be zoomed or printed at large sizes</li><li><strong>.svg:</strong> Web-ready vector — can be embedded in HTML/CSS, edited in Illustrator/Inkscape, scales perfectly on retina screens</li><li><strong>.gif:</strong> Animated charts from gganimate — for presentations and social media</li><li><strong>.tiff (600 dpi):</strong> Scientific journal submissions — many journals require TIFF at 600dpi minimum</li></ul></div>
+    <div class="decision"><strong>🎯 Professional workflow:</strong><ul><li>Save PNG for internal sharing (fast, universal)</li><li>Save PDF for the archive version (preserves quality for future reuse)</li><li>Never screenshot your chart — always ggsave(). Screenshots are blurry, unscalable, and unprofessional.</li><li>Build a <code>/outputs</code> folder in your project and save all final charts there with descriptive names like <code>enrollment_by_program_2024.png</code></li></ul></div>
+    <div class="box"><strong>🔑 Reproducibility rule:</strong> Your charts should be recreatable by running a script, not by remembering which menu you clicked. Every ggsave() call documents the exact chart — width, height, resolution, and format — permanently.</div>
+
+    <div class="slide-num">33 / 67</div>
+</div>
+<div class="slide">
+    <h2>📖 Data Storytelling Structure</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 From Charts to Decisions: The Narrative Framework</div>
+    <div class="interp"><strong>💡 Why narrative matters:</strong> Information delivered as a story is <strong>22x more memorable</strong> than raw figures (Stanford research, Chip &amp; Dan Heath). A chart without a story is a curiosity. A chart within a story is a decision tool. Your job as an analyst is to bridge the gap.</div>
+    <div class="highlight"><strong>📌 The 3-Act structure applied to our dataset:</strong><ul><li><strong>Act 1 — Context:</strong> "In 2024, our overall application-to-enrollment rate was 35%." Give the baseline — without it, the audience has nothing to compare against.</li><li><strong>Act 2 — Tension:</strong> "However, Social Media — our highest-spend channel — converts at only 12%, compared to 68% for referrals." The gap creates urgency and justifies action.</li><li><strong>Act 3 — Resolution:</strong> "Reallocating 30% of Social Media budget to referral incentives is estimated to yield 80 additional enrollments per intake at one-third of the current cost." Specific, quantified, actionable.</li></ul></div>
+    <div class="decision"><strong>🎯 Annotation as narrative tool:</strong><ul><li><code>annotate("text", label="⬆ Referrals convert 5x better")</code> directs the viewer's eye and pre-delivers the insight</li><li>Annotated charts reduce the cognitive burden on the audience — they don't need to discover the insight, they receive it</li><li>In a presentation, annotated charts mean decision-makers stay engaged instead of asking "so what does this mean?"</li></ul></div>
+    <div class="box"><strong>🔑 The executive test:</strong> After building your story, ask: <em>"If a decision-maker sees only the final slide, do they know exactly what to do, by when, and why?"</em> If not, the resolution is too vague. Quantify everything: not "improve marketing" but "reallocate KSh 500,000 from social to referral programme by January 2025."</div>
+
+    <div class="slide-num">34 / 67</div>
+</div>
+<div class="slide">
+    <h2>📖 Demo 19: Annotations Tell Stories</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="function">ggplot</span>(students, <span class="function">aes</span>(x = distance_km, y = exam_score)) +
+  <span class="function">geom_point</span>(alpha = 0.4) +
+  <span class="function">geom_vline</span>(xintercept = 200, linetype = <span class="string">"dashed"</span>, 
+             color = <span class="string">"red"</span>, size = 1) +
+  <span class="function">annotate</span>(<span class="string">"text"</span>, x = 220, y = 85, 
+           label = <span class="string">"Critical distance threshold"</span>, 
+           color = <span class="string">"red"</span>, hjust = 0) +
+  <span class="function">annotate</span>(<span class="string">"rect"</span>, xmin = 200, xmax = 400, 
+           ymin = 40, ymax = 90, alpha = 0.1, fill = <span class="string">"red"</span>) +
+  <span class="function">labs</span>(title = <span class="string">"Distance Barrier Identified"</span>) +
+  <span class="function">theme_minimal</span>()</code></pre>
+    <div class="slide-num">35 / 67</div>
+</div>
+<div class="slide">
+    <h2>🖱️ Interactive Visualization Concept</h2>
+    
+    <div class="highlight">
+        <h3>What is Brushing & Linking?</h3>
+        <p style="font-size: 1.2em; margin-top: 15px;">
+            When you select data in one chart (e.g., students from Nairobi county on a map), 
+            all other linked charts automatically update to show only those students.
+        </p>
+    </div>
+    <div class="box" style="margin-top: 30px;">
+        <h3>In R: Use Shiny or Plotly</h3>
+        <ul>
+            <li><strong>plotly:</strong> <code>ggplotly()</code> adds hover & zoom</li>
+            <li><strong>Shiny:</strong> Full interactive dashboards</li>
+        </ul>
+    </div>
+    <div class="slide-num">36 / 67</div>
+</div>
+<div class="slide">
+    <h2>🖱️ Interactive Charts — When and Why</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>ggplotly(p, tooltip="text")</code> wraps your ggplot object in Plotly's JavaScript engine. The <code>text</code> aesthetic — built with <code>paste0()</code> — defines what appears in the hover tooltip. Click legend items to show/hide groups. Click and drag to zoom. Double-click to reset.</div>
+    <div class="highlight"><strong>📌 Static vs Interactive — when each wins:</strong><ul><li><strong>Static charts win for:</strong> Published reports, academic papers, printed dashboards, presentations where the analyst controls what the audience sees</li><li><strong>Interactive charts win for:</strong> Exploratory dashboards where users have different questions, web applications, data portals for non-technical users, situations where outlier investigation matters</li><li><strong>The key question:</strong> Does the user need to ask their own questions of the data, or am I answering one specific question for them?</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Admissions portal:</strong> Hover on a scatter plot dot to see the student's name, county, and score — enables immediate operational follow-up</li><li><strong>Executive dashboards:</strong> Click a bar to drill into the underlying data — self-service analytics without needing a new chart each time</li><li><strong>Journalism:</strong> New York Times and BBC embed interactive charts where readers explore data at their own pace</li><li><strong>Scientific data portals:</strong> Researchers hover over genomic data points to see gene IDs and expression values</li><li><strong>Financial trading desks:</strong> Interactive time-series charts where analysts zoom into specific market periods</li></ul></div>
+    <div class="box"><strong>🔑 Delivery options:</strong> <code>ggplotly()</code> charts can be saved as standalone HTML files (htmlwidgets), embedded in R Markdown/Quarto reports, or served via Shiny apps. Choose based on whether your audience needs a shareable file or a live interactive application.</div>
+
+    <div class="slide-num">37 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Density Plot — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>geom_density(alpha=0.5)</code> fits a kernel density estimate — a smoothed version of a histogram — and fills the area under the curve. <code>alpha=0.5</code> makes overlapping areas transparent so you can see where distributions coincide. The area under each curve always sums to 1.0, making groups with different sample sizes directly comparable.</div>
+    <div class="highlight"><strong>📌 Density plot vs histogram:</strong><ul><li><strong>Density plot:</strong> Smooth, comparable across groups with different sizes, ideal for overlaying 2–4 groups</li><li><strong>Histogram:</strong> Shows actual counts, better for single-variable analysis, binwidth choice is transparent</li><li><strong>Separation between peaks:</strong> If the "Yes" enrolled peak sits clearly to the right of the "No" peak, income genuinely separates the groups — justifying a targeted intervention</li><li><strong>Complete overlap:</strong> The variable does not distinguish between groups — spending energy on it is wasted</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Admissions:</strong> Income distribution by enrollment status → quantify the financial access gap and design a bursary program</li><li><strong>Credit risk:</strong> Credit score distribution by default vs no-default → identify the score threshold for loan approval</li><li><strong>HR:</strong> Salary distribution by gender → test for pay gap using the overlap (or lack thereof) between distributions</li><li><strong>Drug development:</strong> Blood pressure distribution before vs after treatment → visualize the treatment effect on the full population</li></ul></div>
+    <div class="box"><strong>🔑 Statistical note:</strong> Large overlap between distributions suggests the variable has weak discriminatory power. Small or zero overlap suggests it is a strong predictor. A formal statistical test (t-test, Mann-Whitney U) should follow visual inspection, but the density plot tells you whether testing is even worth doing.</div>
+
+    <div class="slide-num">38 / 67</div>
+</div>
+<div class="slide">
+    <h2>📊 Ridgeline Plot — Full Interpretation Guide</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> <code>geom_density_ridges()</code> stacks individual density plots vertically — one per group on the y-axis. <code>quantile_lines=TRUE</code> draws a vertical line at the median of each distribution. <code>scale=1.2</code> allows slight overlap between distributions, saving vertical space while preserving readability.</div>
+    <div class="highlight"><strong>📌 What to look for in ridgeline plots:</strong><ul><li><strong>Median line position:</strong> If the AI program's median is far right while Business is far left, AI is selecting a genuinely stronger cohort</li><li><strong>Distribution width:</strong> A narrow peak = a consistent, homogeneous cohort. A wide distribution = a diverse group with very different ability levels — may need differentiated instruction</li><li><strong>Shape differences:</strong> Some programs may have bimodal ridges (two student populations) while others are unimodal</li><li><strong>Gaps and overlaps:</strong> If all programs have heavily overlapping distributions, a single curriculum and single exam threshold is defensible</li></ul></div>
+    <div class="decision"><strong>🎯 Real-world applications:</strong><ul><li><strong>Education:</strong> Exam score distributions by program → set program-specific entry thresholds with statistical justification</li><li><strong>Meteorology:</strong> Daily temperature distributions by month → visualize seasonal patterns across 12 months simultaneously</li><li><strong>Finance:</strong> Daily returns distribution by asset class → compare risk profiles (variance) and return profiles (median) across many assets</li><li><strong>Music streaming:</strong> Song duration distribution by genre → insights for playlist curation and artist guidance</li><li><strong>Transport:</strong> Journey time distributions by route → which routes have predictable vs unpredictable travel times</li></ul></div>
+    <div class="box"><strong>🔑 Ridgeline vs violin vs box plot:</strong> Use ridgelines when you have 5+ groups and need to show full distribution shapes without crowding. Use violin for 2–5 groups where you want side-by-side comparison. Use box plot when precise quartile values matter more than shape.</div>
+
+    <div class="slide-num">39 / 67</div>
+</div>
+<div class="slide">
+    <h2>⚠️ Normalization — The Most Common Analytical Mistake</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 What the code does:</strong> The left (bad) version simply counts students by county — Nairobi wins every time because it has ~5 million people. The right (good) version divides by county population and multiplies by 10,000 to get a per-capita rate. Now a county with 50,000 people and 20 applications (rate=4.0) outperforms Nairobi with 5,000,000 people and 100 applications (rate=0.2).</div>
+    <div class="highlight"><strong>📌 When to normalize — the decision checklist:</strong><ul><li>Are your groups different sizes? → Normalize.</li><li>Are you comparing areas with different populations? → Use per-capita rates.</li><li>Are you comparing time periods with different total volumes? → Use growth rates or index numbers.</li><li>Are you comparing departments with different headcounts? → Use rates per employee.</li><li>Rule of thumb: <strong>Absolute numbers answer "how many?" — rates answer "how well?"</strong></li></ul></div>
+    <div class="decision"><strong>🎯 Real-world cases where this matters enormously:</strong><ul><li><strong>Epidemiology:</strong> A city of 10 million with 100 cases is far safer than a town of 1,000 with 100 cases — absolute counts are meaningless without population denominators</li><li><strong>Crime statistics:</strong> "Most crimes happen in cities" is trivially true — crime rate per 100,000 residents is the meaningful comparison</li><li><strong>Education:</strong> A school with 1,000 students and 50 distinctions (5%) is outperforming a school with 100 students and 10 distinctions (10%)</li><li><strong>Business:</strong> A region generating £10M revenue with £5M cost base outperforms a region generating £20M with £18M cost base</li></ul></div>
+    <div class="box"><strong>⚠️ The denominator is the analysis.</strong> Before any comparison chart, ask: "What is the fair denominator for this metric?" Getting the denominator right is often the entire value a data analyst adds over a non-analytical manager.</div>
+
+    <div class="slide-num">40 / 67</div>
+</div>
+<div class="slide">
+    <h2>🔄 ETL in R (Brief Intro)</h2>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨&nbsp; R Code</div>
+    <pre><code><span class="comment"># Extract: Read data</span>
+students <- <span class="function">read_csv</span>(<span class="string">"applications.csv"</span>)
+counties <- <span class="function">read_csv</span>(<span class="string">"county_lookup.csv"</span>)
+
+<span class="comment"># Transform: Clean & merge</span>
+clean_data <- students %>%
+  <span class="function">mutate</span>(county = <span class="function">str_trim</span>(county)) %>%           <span class="comment"># Remove spaces</span>
+  <span class="function">left_join</span>(counties, by = <span class="string">"county"</span>) %>%       <span class="comment"># Add county info</span>
+  <span class="function">filter</span>(!<span class="function">is.na</span>(exam_score)) %>%                <span class="comment"># Remove missing</span>
+  <span class="function">mutate</span>(income_bracket = <span class="function">cut</span>(income, breaks = 5)) <span class="comment"># Categorize</span>
+
+<span class="comment"># Load: Save cleaned data</span>
+<span class="function">write_csv</span>(clean_data, <span class="string">"clean_applications.csv"</span>)</code></pre>
+    <div class="slide-num">41 / 67</div>
+</div>
+<div class="slide">
+    <h2>🚫 Top 5 Visualization Mistakes</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Professional vs Amateur Visualization: The Checklist</div>
+    <div class="decision" style="border-color:#e74c3c;background:rgba(231,76,60,0.12);"><strong>🔴 Mistake 1 — Unsorted categories:</strong> Alphabetical or arbitrary bar order forces readers to search for the biggest bar. Solution: always <code>reorder(category, value)</code>. Exception: time-based data or a pre-defined ordinal scale.</div>
+    <div class="decision" style="border-color:#e74c3c;background:rgba(231,76,60,0.12);"><strong>🔴 Mistake 2 — Truncated y-axis on bar charts:</strong> Bar length from zero encodes value. Cutting the axis at 60 makes a 5% difference look like 500%. Rule: bar chart y-axis starts at zero, always, no exceptions.</div>
+    <div class="decision" style="border-color:#e74c3c;background:rgba(231,76,60,0.12);"><strong>🔴 Mistake 3 — Too many colors:</strong> Humans reliably distinguish 5–7 colors in a legend. 12-category rainbow palettes are unreadable. Group small categories as "Other" or use faceting.</div>
+    <div class="decision" style="border-color:#e74c3c;background:rgba(231,76,60,0.12);"><strong>🔴 Mistake 4 — Missing reference point:</strong> "Sales up 30%" — compared to what? Target? Last year? Industry average? A chart without a baseline cannot answer whether the number is good or bad.</div>
+    <div class="decision" style="border-color:#e74c3c;background:rgba(231,76,60,0.12);"><strong>🔴 Mistake 5 — Causal language on correlational data:</strong> Titling a scatter plot "Income causes exam success" when the data shows only correlation. Use: "Income is associated with higher exam scores."</div>
+    <div class="box"><strong>🔑 Pre-sharing checklist:</strong> Is it sorted? Does the axis start at zero (if bar)? Are there ≤5 colors with a colorblind-safe palette? Is there a reference baseline? Does the title state what the data shows, not what you wish it showed?</div>
+
+    <div class="slide-num">42 / 67</div>
+</div>
+<div class="slide">
+    <h2>📝 Chart Selection Cheat Sheet</h2>
+    
+    <table>
+        <tr>
+            <th>Your Question</th>
+            <th>Chart Type</th>
+            <th>ggplot geom</th>
+        </tr>
+        <tr><td>How many in each category?</td><td>Bar chart</td><td>geom_bar()</td></tr>
+        <tr><td>How does Y change with X?</td><td>Scatter plot</td><td>geom_point()</td></tr>
+        <tr><td>Trend over time?</td><td>Line chart</td><td>geom_line()</td></tr>
+        <tr><td>Distribution of one variable?</td><td>Histogram</td><td>geom_histogram()</td></tr>
+        <tr><td>Compare distributions?</td><td>Box/violin plot</td><td>geom_boxplot()</td></tr>
+        <tr><td>Part-to-whole?</td><td>Stacked bar</td><td>geom_col(position="fill")</td></tr>
+        <tr><td>2-way frequencies?</td><td>Heatmap</td><td>geom_tile()</td></tr>
+    </table>
+    <div class="slide-num">43 / 67</div>
+</div>
+<div class="slide">
+    <h2>📚 Learning Resources</h2>
+    <div class="two-col">
+        <div class="box">
+            <h3>Essential Books</h3>
+            <ul>
+                <li>R for Data Science (Wickham & Grolemund) — FREE online</li>
+                <li>ggplot2: Elegant Graphics (Wickham)</li>
+            </ul>
+        </div>
+        <div class="box">
+            <h3>Websites</h3>
+            <ul>
+                <li>r-graph-gallery.com</li>
+                <li>ggplot2.tidyverse.org</li>
+                <li>ColorBrewer2.org</li>
+            </ul>
+        </div>
+    </div>
+    <div class="highlight" style="margin-top: 30px;">
+        <strong>Practice Dataset:</strong> Use your own student_recruitment.csv and try every chart type we covered today!
+    </div>
+    <div class="slide-num">44 / 67</div>
+</div>
+<div class="slide">
+    <h2>🎯 Summary & Next Steps</h2>
+    <h3 style="margin-bottom: 20px;">What We Covered:</h3>
+    <div class="two-col">
+        <div class="box">
+            <h3>✅ Charts</h3>
+            <ul>
+                <li>Bar, scatter, line, histogram</li>
+                <li>Box plot, violin plot</li>
+                <li>Heatmaps, faceting</li>
+                <li>Multi-dimensional encoding</li>
+            </ul>
+        </div>
+        <div class="box">
+            <h3>✅ Principles</h3>
+            <ul>
+                <li>Data-ink ratio</li>
+                <li>Color accessibility</li>
+                <li>Avoiding misleading viz</li>
+                <li>Dashboard layout</li>
+                <li>Data storytelling</li>
+            </ul>
+        </div>
+    </div>
+    <div class="highlight" style="margin-top: 30px; font-size: 1.3em;">
+        <strong>🏠 Homework:</strong> Create one chart from each category using your dataset. 
+        Share your best visualization on the course forum!
+    </div>
+    <div class="slide-num">45 / 67</div>
+</div>
+
+
+<!-- ═══ ADVANCED SLIDES ═══ -->
+
+<div class="slide">
+    <h2>🌊 Demo 23: Sankey / Alluvial Diagram</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Flow Visualization: Funnel Analysis</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>How do students flow from recruitment channel → program → enrollment outcome? Where is the biggest leakage in our funnel?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code><span class="function">library</span>(ggalluvial)
+
+<span class="function">ggplot</span>(students,
+       <span class="function">aes</span>(axis1 = channel, axis2 = program, axis3 = enrolled)) +
+  <span class="function">geom_alluvium</span>(<span class="function">aes</span>(fill = enrolled), alpha = 0.6, width = 0.3) +
+  <span class="function">geom_stratum</span>(width = 0.3, fill = <span class="string">"grey30"</span>, color = <span class="string">"white"</span>) +
+  <span class="function">geom_text</span>(<span class="function">stat</span> = <span class="string">"stratum"</span>,
+            <span class="function">aes</span>(label = <span class="function">after_stat</span>(stratum)),
+            color = <span class="string">"white"</span>, size = 3.5) +
+  <span class="function">scale_x_discrete</span>(limits = <span class="function">c</span>(<span class="string">"Channel"</span>, <span class="string">"Program"</span>, <span class="string">"Outcome"</span>)) +
+  <span class="function">labs</span>(title = <span class="string">"Student Recruitment Funnel Flow"</span>) +
+  <span class="function">theme_minimal</span>(base_size = 14)</code></pre>
+    <div class="slide-num">46 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🌊 Sankey / Alluvial — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Stream thickness = volume. Follow a color from left to right — a thick red stream ending at "No" means a channel-program combination with catastrophic drop-off. The <em>narrowing</em> between columns is where leakage happens. Each column is a stage in your funnel; the total height of all streams entering a column equals total applicants reaching that stage.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>axis1/axis2/axis3</code> define the three funnel stages on the x-axis. <code>geom_alluvium()</code> draws the flowing ribbons — each ribbon is one unique combination of all three variables. <code>geom_stratum()</code> draws the rectangular category boxes at each stage. <code>after_stat(stratum)</code> labels each box with its category name automatically.</div>
+    <div class="decision"><strong>🎯 Where Sankey diagrams drive real decisions:</strong>
+        <ul>
+            <li><strong>University admissions:</strong> Channel → Program → Enrollment outcome. Instantly reveals that LinkedIn applicants enroll at 70% but Instagram applicants enroll at 18% — a £20,000 marketing reallocation decision</li>
+            <li><strong>E-commerce:</strong> Traffic source → Product category → Purchase/Abandon. Shows which marketing channels drive buyers vs browsers</li>
+            <li><strong>Healthcare pathways:</strong> Referral source → Diagnosis → Treatment outcome. Maps where patients fall out of care pathways</li>
+            <li><strong>Manufacturing:</strong> Raw material → Production stage → Defect/Pass/Scrap. Quality control flow analysis</li>
+            <li><strong>Energy:</strong> Energy source → Distribution → End use. The classic Sankey diagram use case (e.g., UK energy flow charts)</li>
+        </ul>
+    </div>
+    <div class="box"><strong>⚠️ Limitation:</strong> Sankey diagrams become unreadable with more than ~6 categories per column. For complex pipelines, group rare categories into "Other" and focus on the top flows. Never use a Sankey for fewer than 3 stages — a simple bar chart is cleaner for 2-variable comparisons.</div>
+
+    <div class="slide-num">47 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🍭 Demo 24: Lollipop Chart</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Low Data-Ink: Executive-Ready Summary</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>What is the average exam score per program? Present cleanly for an executive presentation — maximum clarity, minimum visual noise.</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>program_avg &lt;- students %>%
+  <span class="function">group_by</span>(program) %>%
+  <span class="function">summarise</span>(avg_score = <span class="function">mean</span>(exam_score, na.rm = TRUE)) %>%
+  <span class="function">arrange</span>(<span class="function">desc</span>(avg_score))
+
+<span class="function">ggplot</span>(program_avg,
+       <span class="function">aes</span>(x = <span class="function">reorder</span>(program, avg_score), y = avg_score)) +
+  <span class="function">geom_segment</span>(<span class="function">aes</span>(xend = program, yend = 0),
+               color = <span class="string">"#87ceeb"</span>, linewidth = 1.3) +
+  <span class="function">geom_point</span>(size = 7, color = <span class="string">"#ffd700"</span>) +
+  <span class="function">geom_text</span>(<span class="function">aes</span>(label = <span class="function">round</span>(avg_score, 1)),
+            vjust = -1.3, color = <span class="string">"white"</span>, size = 4) +
+  <span class="function">coord_flip</span>() +
+  <span class="function">labs</span>(title = <span class="string">"Average Exam Score by Program"</span>,
+       x = <span class="string">NULL</span>, y = <span class="string">"Average Score"</span>) +
+  <span class="function">theme_minimal</span>(base_size = 14)</code></pre>
+    <div class="slide-num">48 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🍭 Lollipop Chart — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> The dot encodes the precise value; the line connects it to the baseline, making the magnitude immediately visible without the heavy visual weight of a filled bar. <code>reorder()</code> sorts from highest to lowest, transforming a category chart into a ranking — the primary question shifts from "what is the value?" to "what is the rank order?"</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>geom_segment(aes(xend=program, yend=0))</code> draws the stick from baseline to the value. <code>geom_point(size=7)</code> draws the dot at the value. <code>geom_text(vjust=-1.3)</code> adds the numeric label just above each dot, eliminating the need to read the axis. <code>coord_flip()</code> rotates to horizontal so category names are readable.</div>
+    <div class="decision"><strong>🎯 Where lollipop charts drive real decisions:</strong>
+        <ul>
+            <li><strong>Executive dashboards:</strong> KPI performance per business unit — clean enough to read in a 3-second glance on a status slide</li>
+            <li><strong>Annual reports:</strong> Revenue per product line — professional appearance expected by investors and board members</li>
+            <li><strong>Academic league tables:</strong> Average entry score by institution — ranking-focused comparison where the order matters more than the absolute values</li>
+            <li><strong>Sports analytics:</strong> Points per game by player — the dot makes the exact value clear without bar clutter</li>
+            <li><strong>Social media:</strong> Engagement rate by post type — lighter visual style suits web/app presentations</li>
+        </ul>
+    </div>
+    <div class="box"><strong>🔑 Bar vs Lollipop decision rule:</strong> Use bars when magnitude/volume is the story (sales of 5,000 units feels different from 500). Use lollipops when ranking and precise values are the story (position 1 vs position 3 matters more than the raw numbers). Also prefer lollipops when you have many categories — 15+ bars become a wall of color; 15 lollipops stay readable.</div>
+
+    <div class="slide-num">49 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🏋️ Demo 25: Dumbbell Plot</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Gap Comparison: Group A vs Group B</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>How does the exam score gap between enrolled and non-enrolled students differ across programs? Which programs use score as the primary selection filter?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code><span class="function">library</span>(ggalt)
+
+dumbbell_data &lt;- students %>%
+  <span class="function">filter</span>(enrolled %in% <span class="function">c</span>(<span class="string">"Yes"</span>, <span class="string">"No"</span>)) %>%
+  <span class="function">group_by</span>(program, enrolled) %>%
+  <span class="function">summarise</span>(avg_score = <span class="function">mean</span>(exam_score)) %>%
+  <span class="function">pivot_wider</span>(names_from = enrolled, values_from = avg_score)
+
+<span class="function">ggplot</span>(dumbbell_data,
+       <span class="function">aes</span>(y = program, x = No, xend = Yes)) +
+  <span class="function">geom_dumbbell</span>(color = <span class="string">"grey60"</span>,
+               colour_x    = <span class="string">"#e74c3c"</span>,
+               colour_xend = <span class="string">"#27ae60"</span>,
+               size = 1.5, size_x = 5, size_xend = 5) +
+  <span class="function">labs</span>(title = <span class="string">"Score Gap: Not Enrolled (Red) vs Enrolled (Green)"</span>,
+       x = <span class="string">"Average Exam Score"</span>, y = <span class="string">NULL</span>) +
+  <span class="function">theme_minimal</span>(base_size = 14)</code></pre>
+    <div class="slide-num">50 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🏋️ Dumbbell Plot — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Each horizontal line represents one category (program). The left dot (red = not enrolled) and right dot (green = enrolled) show the two group means. The <em>gap between the dots</em> is the story — a wide gap means the variable strongly separates the groups; a narrow gap means it doesn't. The <em>position of the line</em> on the x-axis shows the overall score level for that program.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>pivot_wider()</code> reshapes the data so enrolled and not-enrolled scores are separate columns — one row per program. <code>geom_dumbbell(x=No, xend=Yes)</code> maps the two endpoints. <code>colour_x</code> and <code>colour_xend</code> control the dot colors independently. <code>size_x</code> and <code>size_xend</code> control dot sizes — making them large (5+) improves readability in presentations.</div>
+    <div class="decision"><strong>🎯 Where dumbbell plots drive real decisions:</strong>
+        <ul>
+            <li><strong>Admissions policy:</strong> Score gap by program → should AI require a higher minimum score than HR? The dumbbell gives you the evidence</li>
+            <li><strong>Pay equity audits:</strong> Male vs female salary by job grade → visualizes pay gap at each level, not just company-wide average</li>
+            <li><strong>Before/after interventions:</strong> Student performance before and after a tutoring programme — each student is a dumbbell, change direction is visible instantly</li>
+            <li><strong>Healthcare trials:</strong> Blood pressure before and after medication by patient group — which group improved most?</li>
+            <li><strong>Policy evaluation:</strong> Poverty rates before and after a government programme, by region — where did it work?</li>
+        </ul>
+    </div>
+    <div class="box"><strong>🔑 Two charts vs one dumbbell:</strong> Two separate bar charts comparing groups require the reader to visually subtract values across charts — effortful and error-prone. The dumbbell encodes the <em>gap itself</em> as length, making it preattentive — the reader's eye immediately finds the biggest and smallest differences without calculation.</div>
+
+    <div class="slide-num">51 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>📈 Demo 26: Slope Graph</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Change Between Two Time Points</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>How did program applications change between 2023 and 2024? Which programs are growing, declining, or reversing in rank — informing resource allocation?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>slope_data &lt;- data.frame(
+  program = rep(c("AI","Business","Data Sci",
+                  "Finance","HR"), 2),
+  year    = rep(c("2023","2024"), each = 5),
+  apps    = c(45,120,80,60,55, 72,105,115,48,62)
+)
+
+ggplot(slope_data,
+       aes(x = year, y = apps,
+           group = program, color = program)) +
+  geom_line(linewidth = 1.5) +
+  geom_point(size = 4) +
+  geom_text(aes(label = paste(program, apps)),
+            data = subset(slope_data, year == "2024"),
+            hjust = -0.15, size = 3.8) +
+  scale_x_discrete(expand = expansion(mult = c(0.05, 0.35))) +
+  labs(title = "Application Trends: 2023 vs 2024") +
+  theme_minimal(base_size = 14) +
+  theme(legend.position = "none")</code></pre>
+    <div class="slide-num">52 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>📈 Slope Graph — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Each line represents one category tracked across two time points. <strong>Slope direction</strong> (up/down) = growth or decline. <strong>Slope steepness</strong> = rate of change. <strong>Crossing lines</strong> = ranking reversal — the most interesting pattern a slope graph can reveal, impossible to detect in side-by-side bar charts without careful reading.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>geom_line()</code> draws the connecting slope. <code>geom_point(size=4)</code> marks the two endpoints clearly. <code>geom_text()</code> labels each line at the 2024 endpoint — <code>hjust=-0.15</code> pushes the label just outside the right dot. <code>expansion(mult=c(0.05,0.35))</code> adds extra space on the right so labels don't get clipped by the plot edge.</div>
+    <div class="decision"><strong>🎯 Where slope graphs drive real decisions:</strong>
+        <ul>
+            <li><strong>Strategic planning:</strong> Market share by competitor in two consecutive years — crossing lines mean a competitor has overtaken you in a specific segment</li>
+            <li><strong>Education:</strong> University rankings two years apart — which institutions rose or fell and by how much?</li>
+            <li><strong>Politics:</strong> Party vote share before and after an election — which parties gained, lost, or swapped positions?</li>
+            <li><strong>Public health:</strong> Disease prevalence by country in 2020 vs 2024 — which countries improved their public health outcomes?</li>
+            <li><strong>HR:</strong> Employee satisfaction score by department before and after a management restructure — which teams improved?</li>
+        </ul>
+    </div>
+    <div class="box"><strong>⚠️ Limitation:</strong> Slope graphs work only for exactly two time points. For three or more, use a line chart. Also avoid when many lines cross repeatedly — it creates a "spaghetti" effect. Limit to 8–10 categories maximum. Use <code>theme(legend.position="none")</code> and label directly at the endpoints — legends force the eye to jump back and forth.</div>
+
+    <div class="slide-num">53 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🌳 Demo 27: Treemap</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Hierarchical Part-to-Whole Visualization</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>How is our applicant pool distributed across programs AND counties simultaneously? Which combinations dominate — and are we over-dependent on a single county?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>library(treemapify)
+
+tree_data &lt;- students %>%
+  count(program, county) %>%
+  group_by(program) %>%
+  slice_max(n, n = 5)
+
+ggplot(tree_data,
+       aes(area = n, fill = program,
+           label = county, subgroup = program)) +
+  geom_treemap() +
+  geom_treemap_subgroup_border(color = "white", size = 2) +
+  geom_treemap_text(color = "white", place = "centre",
+                    size = 12, grow = FALSE) +
+  geom_treemap_subgroup_text(color = "#ffd700",
+                              place = "topleft",
+                              fontface = "bold") +
+  labs(title = "Applicants: Program & County") +
+  theme(legend.position = "none")</code></pre>
+    <div class="slide-num">54 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🌳 Treemap — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Each rectangle's <em>area</em> is proportional to its value. Larger rectangles = more applicants. Color groups rectangles into parent categories (programs). The nested structure shows two levels of hierarchy simultaneously — first which program is largest (outer grouping size), then which counties dominate within each program (inner rectangle sizes).</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>geom_treemap()</code> renders the rectangles using the squarified treemap algorithm — it optimizes aspect ratios to keep rectangles as square as possible for easy area comparison. <code>geom_treemap_subgroup_border()</code> draws program-level borders. <code>geom_treemap_text(grow=FALSE)</code> labels each county tile without scaling the font — use <code>grow=TRUE</code> if you want text to fill the tile.</div>
+    <div class="decision"><strong>🎯 Where treemaps drive real decisions:</strong>
+        <ul>
+            <li><strong>Portfolio analysis:</strong> Revenue by product category and sub-category — which products are driving business at a glance</li>
+            <li><strong>Budget visualization:</strong> Government spending by ministry and department — the UK Treasury uses treemaps in public spending reports</li>
+            <li><strong>File system analysis:</strong> Disk space by folder and file type — WinDirStat and similar tools use treemaps</li>
+            <li><strong>Stock market:</strong> Market capitalization by sector and company — Bloomberg and financial terminals use treemaps for portfolio views</li>
+            <li><strong>Website analytics:</strong> Traffic by channel and page category — identify which channel-page combinations drive the most visits</li>
+        </ul>
+    </div>
+    <div class="box"><strong>⚠️ Area perception is imprecise:</strong> Humans are less accurate at comparing areas than lengths. A treemap is excellent for identifying the biggest and smallest items, but poor for precise comparison (is tile A 20% or 25% bigger than tile B?). Always add text labels showing the actual values. For precise comparison, use a sorted bar chart. Use treemaps for <em>exploration and overview</em>, not for precise analysis.</div>
+
+    <div class="slide-num">55 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🧇 Demo 28: Waffle Chart</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Proportions for Non-Technical Audiences</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>What proportion of applicants enroll? Present for a board meeting where directors need to grasp it in under 5 seconds — no analytical background assumed.</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>library(waffle)
+
+enrollment_counts &lt;- students %>%
+  count(enrolled) %>%
+  deframe()
+# Named vector: c(Yes=150, No=280, Deferred=70)
+
+waffle(
+  enrollment_counts / 5,  # each square = 5 students
+  rows       = 10,
+  colors     = c("#27ae60", "#e74c3c", "#f39c12"),
+  title      = "Enrollment Outcomes
+(each square = 5 students)",
+  legend_pos = "bottom"
+)</code></pre>
+    <div class="slide-num">56 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🧇 Waffle Chart — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Each square represents a fixed number of people (in our case, 5 students). Count the colored squares to get the proportion for each group. The grid layout makes counting intuitive — 10 rows × 10 columns = 100 squares, so each square is exactly 1% of the total. This makes waffle charts uniquely honest: the unit is explicit and the reader can verify the claim.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>deframe()</code> converts a 2-column tibble (name, n) into a named vector — the format waffle() requires. Dividing by 5 converts student counts to square counts. <code>rows=10</code> creates a 10-row grid. The title explicitly states "each square = 5 students" — always include this so readers know the unit. Colors follow semantic conventions: green=positive (enrolled), red=negative (not enrolled).</div>
+    <div class="decision"><strong>🎯 Where waffle charts drive real decisions:</strong>
+        <ul>
+            <li><strong>Annual reports:</strong> "1 in 3 of our graduates found employment within 3 months" — the waffle makes this tangible and memorable for stakeholders who skip tables</li>
+            <li><strong>Public health campaigns:</strong> "7 in 10 adults do not meet daily exercise guidelines" — each square represents 1 million people, making the scale real</li>
+            <li><strong>Board presentations:</strong> Enrollment conversion rates for trustees who are not data-literate — faster to grasp than any table or percentage</li>
+            <li><strong>Non-profit reporting:</strong> "X% of children in this county still lack access to clean water" — the unit squares make the human cost concrete</li>
+            <li><strong>Infographics and data journalism:</strong> The Guardian, The Economist, and NYT regularly use waffles for population-level proportional stories</li>
+        </ul>
+    </div>
+    <div class="box"><strong>🔑 Waffle vs Pie:</strong> Both show proportions, but waffle charts avoid angle perception errors entirely — readers count discrete units, not judge angles. Waffles also communicate the absolute scale (100 squares = 500 students) in a way pie charts never can. <strong>Always label the unit on the chart.</strong> A waffle chart without a unit is meaningless.</div>
+
+    <div class="slide-num">57 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🐝 Demo 29: Beeswarm Plot</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Every Individual Data Point — Zero Overplotting</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>Show every individual student's exam score by program without hiding any data. Where are the outliers — and do enrolled students genuinely score higher?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>library(ggbeeswarm)
+
+ggplot(students,
+       aes(x = program, y = exam_score,
+           color = enrolled)) +
+  geom_beeswarm(size = 2.5, alpha = 0.75, cex = 2.5) +
+  stat_summary(fun = median, geom = "crossbar",
+               width = 0.5, color = "white", fatten = 2) +
+  scale_color_manual(
+    values = c("Yes"      = "#27ae60",
+               "No"       = "#e74c3c",
+               "Deferred" = "#f39c12")) +
+  labs(title = "Individual Exam Scores by Program",
+       x = NULL, y = "Exam Score") +
+  theme_minimal(base_size = 14)</code></pre>
+    <div class="slide-num">58 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🐝 Beeswarm Plot — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Every dot is one student. The horizontal position on the y-axis is the actual exam score. Dots are spread horizontally (beeswarm algorithm) only to avoid overlap — the horizontal spread has <em>no meaning</em>. Dense clusters of dots at a score range = many students scoring there. The white crossbar shows the median. Color reveals whether high-scoring students are predominantly enrolled (green) or not.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>geom_beeswarm(cex=2.5)</code> controls the spacing between points — higher values spread the swarm wider. <code>alpha=0.75</code> makes slightly overlapping points visible. <code>stat_summary(fun=median, geom="crossbar")</code> adds the median line across the swarm — giving you the distributional anchor without obscuring the raw data. This combination shows everything: individual values, density, and central tendency.</div>
+    <div class="decision"><strong>🎯 Where beeswarm plots drive real decisions:</strong>
+        <ul>
+            <li><strong>Clinical trials:</strong> Patient recovery scores by treatment group — shows every patient's result, not just group averages. Regulators can see that 3 patients had extreme adverse reactions even if the group mean looks fine</li>
+            <li><strong>Salary audits:</strong> Individual salaries by grade and gender — reveals clustering and outliers invisible in box plots or averages</li>
+            <li><strong>Academic performance:</strong> Individual grades by teaching method — is one method producing more consistent results (tight swarm) or more high achievers (swarm skewed high)?</li>
+            <li><strong>Sports:</strong> Individual player metrics by position — scout specific players who are outliers in a target metric</li>
+            <li><strong>Journalism and accountability:</strong> Individual school exam pass rates by district — expose which specific schools are underperforming, not just average performance</li>
+        </ul>
+    </div>
+    <div class="box"><strong>🔑 The transparency principle:</strong> Box plots and bar charts hide individual data. This is sometimes appropriate (100,000 data points) but often dishonest — a mean that hides 5 extreme outliers tells a false story. Beeswarm plots enforce raw data transparency. In fields where accountability matters (healthcare, education, public spending), this transparency is not optional — it is ethical practice.</div>
+
+    <div class="slide-num">59 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>📏 Demo 30: Parallel Coordinates Plot</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">High-Dimensional Profile Exploration</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>Can we identify distinct student archetypes — "high-achieving but geographically distant" vs "low-income but highly engaged online"? Do these groups need different interventions?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>library(GGally)
+
+students %>%
+  select(program, age, hs_grade, exam_score,
+         income, web_visits, distance_km) %>%
+  ggparcoord(
+    columns      = 2:7,
+    groupColumn  = 1,          # color by program
+    scale        = "uniminmax", # normalize 0-1
+    alphaLines   = 0.3,
+    splineFactor = TRUE
+  ) +
+  scale_color_viridis_d() +
+  labs(title = "Student Profiles by Program",
+       x = "Variable", y = "Normalized Value") +
+  theme_minimal(base_size = 14)</code></pre>
+    <div class="slide-num">60 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>📏 Parallel Coordinates — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> Each line is one student. Following a single line across all axes traces that student's complete profile. Bundles of parallel lines that travel together across all axes represent students who share similar profiles — these are your <em>archetypes</em>. Lines that cross sharply between two adjacent axes mean those two variables have a negative correlation in that segment of the data.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>scale="uniminmax"</code> normalizes each variable to 0–1, making variables with different ranges (income in KSh vs exam score 0–100) directly comparable on the same chart. <code>alphaLines=0.3</code> makes individual lines translucent — dense bundles appear as opaque colored bands, revealing clusters even with 500+ students. <code>splineFactor=TRUE</code> smooths the line curves, reducing visual noise from sharp angular bends.</div>
+    <div class="decision"><strong>🎯 Where parallel coordinates drive real decisions:</strong>
+        <ul>
+            <li><strong>Student support targeting:</strong> The archetype "high web engagement, low income, far from campus" = candidate for a hybrid bursary programme — impossible to identify from any single-variable analysis</li>
+            <li><strong>Customer segmentation:</strong> Profile customers across purchase frequency, basket size, channel preference, and tenure simultaneously — identify high-value segments for retention campaigns</li>
+            <li><strong>Manufacturing QA:</strong> Each product is a line across all quality metrics — detect which combinations of parameters consistently produce defective output</li>
+            <li><strong>Financial risk profiling:</strong> Each loan is a line across income, debt ratio, age, employment tenure, and credit score — visualize which combinations of factors precede defaults</li>
+            <li><strong>Drug discovery:</strong> Each compound is a line across solubility, toxicity, potency, and stability — identify the "ideal" compound profile and find candidates close to it</li>
+        </ul>
+    </div>
+    <div class="box"><strong>⚠️ Axis order matters enormously:</strong> In parallel coordinates, you can only visually detect correlation between <em>adjacent</em> axes. Reordering axes changes which relationships are visible. Always try 2–3 orderings: by data collection order, by correlation strength (most correlated variables adjacent), and by the story you're trying to tell. The same dataset can reveal completely different patterns with a different axis order.</div>
+
+    <div class="slide-num">61 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🕸️ Demo 31: Network Graph</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Relationship Mapping: Who Refers Whom</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>Do students refer other students? Which individuals act as network hubs — and can engaging them amplify referral-based recruitment at low cost?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>library(igraph); library(ggraph)
+
+referral_edges &lt;- students %>%
+  filter(!is.na(referred_by)) %>%
+  select(from = referred_by, to = student_id)
+
+g &lt;- graph_from_data_frame(referral_edges,
+                            directed = TRUE)
+
+ggraph(g, layout = "fr") +
+  geom_edge_arc(alpha = 0.3, color = "#87ceeb",
+    arrow = arrow(length = unit(3, "mm"))) +
+  geom_node_point(size  = degree(g)/2 + 2,
+                  color = "#ffd700") +
+  geom_node_text(aes(label = name),
+                 repel = TRUE, color = "white") +
+  labs(title = "Student Referral Network") +
+  theme_graph(background = "transparent")</code></pre>
+    <div class="slide-num">62 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🕸️ Network Graph — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> <strong>Nodes</strong> (dots) = entities (students). <strong>Edges</strong> (lines/arrows) = relationships (referrals). <strong>Node size</strong> = degree (how many connections). <strong>Clusters of connected nodes</strong> = communities. <strong>Nodes with many edges</strong> = hubs — disproportionately influential in propagating information through the network. An isolated node = no connections, no influence received or given.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>graph_from_data_frame(referral_edges, directed=TRUE)</code> creates a directed graph — arrows show who referred whom. <code>layout="fr"</code> uses the Fruchterman-Reingold algorithm, which positions highly connected nodes centrally and pushes isolated nodes to the periphery — visually intuitive. <code>degree(g)</code> computes connection count per node; dividing by 2 scales node size proportionally without making large nodes overwhelm the chart.</div>
+    <div class="decision"><strong>🎯 Where network graphs drive real decisions:</strong>
+        <ul>
+            <li><strong>Recruitment:</strong> Referral network analysis — identify 3–5 student champions who drove 40+ applications. Engage them as brand ambassadors for the next intake cycle</li>
+            <li><strong>Fraud detection:</strong> Financial transaction networks — clusters of accounts that transact intensively with each other but rarely outside the cluster signal suspicious activity</li>
+            <li><strong>Epidemiology:</strong> Contact tracing networks — identify super-spreaders (high-degree nodes) for targeted intervention during disease outbreaks</li>
+            <li><strong>Organizational design:</strong> Email communication networks — reveal who the actual information hubs are (often not the org chart managers)</li>
+            <li><strong>Social media:</strong> Influencer network analysis — which accounts amplify your content most effectively, regardless of their follower count</li>
+        </ul>
+    </div>
+    <div class="box"><strong>🔑 Key network metrics to calculate:</strong> <code>degree(g)</code> = number of direct connections. <code>betweenness_centrality(g)</code> = how often a node lies on the shortest path between others — the true measure of information brokerage power. <code>closeness_centrality(g)</code> = how quickly a node can reach all others — important for information spread speed. These numbers, not just the visual, drive analytical conclusions.</div>
+
+    <div class="slide-num">63 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🎬 Demo 32: Animated Viz (gganimate)</h2>
+    <div class="adv-badge">⭐ Advanced</div>
+    <div class="topic-badge">Temporal Change: When Motion Carries Meaning</div>
+    <div class="question-box"><div class="q-label">📌 Decision Question</div><p>How has the income-exam score relationship evolved across intake years? Is academic performance becoming more or less equitable over time?</p></div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>library(gganimate)
+
+p &lt;- ggplot(students,
+           aes(x = income, y = exam_score,
+               color = program, size = web_visits)) +
+  geom_point(alpha = 0.7) +
+  scale_x_continuous(labels = comma) +
+  labs(title = "Intake Year: {closest_state}",
+       x = "Income (KSh)", y = "Exam Score") +
+  theme_minimal(base_size = 14) +
+  transition_states(intake_year,
+                    transition_length = 2,
+                    state_length      = 1) +
+  ease_aes("cubic-in-out")
+
+animate(p, fps = 10, duration = 8)
+anim_save("intake_animation.gif")</code></pre>
+    <div class="slide-num">64 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🎬 Animation — Deep Interpretation</h2>
+    <div class="topic-badge" style="background:rgba(144,238,144,0.18);border-color:#90ee90;color:#c8f7c8;">📖 Interpretation, Code Walk-through &amp; When to Use</div>
+    <div class="interp"><strong>💡 How to read it:</strong> The animation loops through intake years. Watch for: the entire point cloud shifting (all students changing), specific clusters moving (only certain program groups changing), and new outliers appearing or disappearing. The title displays the current year via <code>{closest_state}</code> — always ensure this label is prominent so viewers can anchor what they're watching to a specific time point.</div>
+    <div class="highlight"><strong>📌 Code explained:</strong> <code>transition_states(intake_year)</code> creates one "state" per year, with smooth tweened transitions between them. <code>transition_length=2</code> controls how long the animation spends moving between states (longer = smoother). <code>state_length=1</code> controls how long it pauses on each state before transitioning. <code>ease_aes("cubic-in-out")</code> makes the motion start slow, speed up, then decelerate — more natural and easier to follow than a linear transition. <code>anim_save("file.gif")</code> exports as an embeddable GIF.</div>
+    <div class="decision"><strong>🎯 Where animated visualizations drive real decisions:</strong>
+        <ul>
+            <li><strong>Equity monitoring:</strong> If the income-score cloud drifts right each year, the intake is becoming less socioeconomically diverse — a policy trigger for targeted intervention</li>
+            <li><strong>Hans Rosling / Gapminder:</strong> The most famous use of animated charts — GDP vs life expectancy animated from 1800 to 2015, showing global development in 5 minutes. Made complex economic data accessible to millions</li>
+            <li><strong>Financial presentations:</strong> Animate portfolio composition by quarter — stakeholders watch diversification increase or concentration risk grow in real time</li>
+            <li><strong>COVID-19 tracking:</strong> Case count animations by country over time — animated maps and scatter plots were central to public health communication during the pandemic</li>
+            <li><strong>Sports analytics:</strong> Player position and speed animated across match time — coaching staff see how team shape evolves through a game</li>
+        </ul>
+    </div>
+    <div class="two-col" style="margin-top:12px;">
+        <div class="box"><h3 style="color:#27ae60;">✅ Animate when:</h3><ul><li>Presenting live to an audience</li><li>Time is the central variable</li><li>Change between periods is the story</li><li>You want emotional engagement</li><li>The audience can't stop to study details</li></ul></div>
+        <div class="box"><h3 style="color:#87ceeb;">✅ Use small multiples when:</h3><ul><li>Publishing in a report or paper</li><li>Reader needs to pause and compare</li><li>Precise cross-time values matter</li><li>The audience sets their own pace</li><li>Accessibility is a priority</li></ul></div>
+    </div>
+
+    <div class="slide-num">65 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>📦 Package Quick Reference</h2>
+    <div class="topic-badge">Install Everything from This Session</div>
+    <div class="code-label" style="color:#ffd700;font-size:0.82em;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 -6px 0;">⌨ R Code</div>
+    <pre><code>install.packages(c(
+  "tidyverse",    # ggplot2, dplyr, tidyr, readr, scales
+  "viridis",      # Colorblind-safe palettes
+  "patchwork",    # Combine multiple plots
+  "plotly",       # Interactive charts
+  "corrplot",     # Correlation heatmaps
+  "ggridges",     # Ridgeline plots
+  "ggalluvial",   # Sankey / alluvial diagrams
+  "treemapify",   # Treemaps
+  "waffle",       # Waffle charts
+  "ggalt",        # Dumbbell plots
+  "ggbeeswarm",   # Beeswarm plots
+  "GGally",       # Parallel coordinates
+  "gganimate",    # Animated visualizations
+  "ggraph",       # Network graph layouts
+  "igraph",       # Network analysis
+  "sf"            # Geographic / choropleth maps
+))</code></pre>
+    <div class="slide-num">66 / 67</div>
+</div>
+
+<div class="slide">
+    <h2>🎯 Summary: 32+ Chart Types Covered</h2>
+    <div class="two-col">
+        <div class="box">
+            <h3>Foundations (Demos 1–22)</h3>
+            <ul>
+                <li>Bar · Grouped bar · Stacked 100%</li>
+                <li>Scatter + regression · Line chart</li>
+                <li>Histogram · Box plot · Violin · Density</li>
+                <li>Ridgeline · Heatmap · Bubble · Facets</li>
+                <li>Choropleth map · Correlation matrix</li>
+                <li>Interactive plotly · Patchwork dashboard</li>
+            </ul>
+        </div>
+        <div class="box">
+            <h3>Advanced (Demos 23–32)</h3>
+            <ul>
+                <li>Sankey / Alluvial · Lollipop</li>
+                <li>Dumbbell · Slope graph · Treemap</li>
+                <li>Waffle · Beeswarm</li>
+                <li>Parallel coordinates · Network graph</li>
+                <li>Animated gganimate</li>
+            </ul>
+        </div>
+    </div>
+    <div class="highlight" style="margin-top:14px;">
+        <strong>🏠 Assignment:</strong> Choose one decision question from today. Build the chart that best answers it, annotate it clearly, and write a 2-sentence analytical conclusion. Post to the course forum.
+    </div>
+    <div class="slide-num">67 / 67</div>
+</div>
+
+<!-- Navigation -->
+<div class="navigation">
+    <button onclick="changeSlide(-1)">&#8592; Previous</button>
+    <span id="slideCounter">1 / 67</span>
+    <button onclick="changeSlide(1)">Next &#8594;</button>
+</div>
+
+<script>
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+const counter = document.getElementById('slideCounter');
+
+function showSlide(n) {
+    slides[currentSlide].classList.remove('active');
+    currentSlide = (n + slides.length) % slides.length;
+    slides[currentSlide].classList.add('active');
+    slides[currentSlide].scrollTop = 0;
+    counter.textContent = (currentSlide + 1) + ' / ' + slides.length;
+}
+function changeSlide(dir) { showSlide(currentSlide + dir); }
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowLeft')  changeSlide(-1);
+    if (e.key === 'ArrowRight') changeSlide(1);
+});
+</script>
+
+</body>
+</html>
